@@ -1,0 +1,51 @@
+openapi: 3.1.0
+info:
+  title: anon-fb API
+  version: 0.1.0
+servers:
+  - url: https://participant.localhost
+  - url: https://evaluator.localhost
+paths:
+  /api/enroll/v1/me/key:
+    get:
+      summary: Get or create the caller's LSAG keypair (participant role)
+      security: [{bearer: []}]
+      responses:
+        "200": {description: KeyResponse}
+  /api/rounds/v1/rounds:
+    get:
+      summary: List rounds the caller can see
+      security: [{bearer: []}]
+      responses:
+        "200": {description: list of RoundInfo}
+    post:
+      summary: Open a round (evaluator role)
+      security: [{bearer: []}]
+      responses:
+        "201": {description: RoundInfo}
+  /api/rounds/v1/rounds/{rid}:
+    get:
+      summary: Round info and ring (participant role)
+      security: [{bearer: []}]
+      parameters: [{name: rid, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        "200": {description: RoundInfo}
+  /api/rounds/v1/rounds/{rid}/result:
+    get:
+      summary: Published batch (owning evaluator only)
+      security: [{bearer: []}]
+      parameters: [{name: rid, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        "200": {description: RoundResult}
+  /api/submit/v1/rounds/{rid}/feedback:
+    post:
+      summary: Submit (c, sigma). No credentials.
+      parameters: [{name: rid, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        "202": {description: SubmitResponse}
+        "409": {description: duplicate}
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
