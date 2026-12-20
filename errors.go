@@ -10,6 +10,7 @@ const (
 	CodeInvalidSig    = "invalid_signature"
 	CodeDuplicate     = "duplicate"        // the same (c, sigma) was already staged (SR8)
 	CodeRingTooSmall  = "ring_too_small"   // |R| < R_MIN or |R| < t (D6)
+	CodeRingTooLarge  = "ring_too_large"   // |R| > R_MAX: its submissions would not fit the body limit
 	CodeRoundOverlap  = "round_overlap"    // another round overlaps the interval (D24)
 	CodeRoundTooShort = "round_too_short"  // closes_at - max(opens_at, now) < MIN_ROUND_SPAN
 	CodeInvalidKey    = "invalid_key"      // pk_E is not an ML-KEM-1024 encapsulation key

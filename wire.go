@@ -1,6 +1,9 @@
 package protocol
 
-import "time"
+import (
+	"encoding/base64"
+	"time"
+)
 
 // Byte slices encode as base64 in JSON.
 
@@ -43,6 +46,17 @@ type RoundInfo struct {
 type SubmitRequest struct {
 	Envelope  []byte `json:"c"`
 	Signature []byte `json:"sigma"`
+}
+
+// SubmitRequestSize returns the length in bytes of the JSON body of a
+// SubmitRequest signed over a ring of ringSize members: the envelope and the
+// LSAG signature, 32(ringSize+2) bytes, each in padded standard base64 inside
+// {"c":"...","sigma":"..."}. A deployment's submit body limit must be at least
+// SubmitRequestSize(R_MAX), or the largest rings cannot submit.
+func SubmitRequestSize(ringSize int) int {
+	const frame = len(`{"c":"","sigma":""}`)
+	sigma := 32 * (ringSize + 2)
+	return frame + base64.StdEncoding.EncodedLen(EnvelopeSize) + base64.StdEncoding.EncodedLen(sigma)
 }
 
 // SubmitResponse returns the receipt d.

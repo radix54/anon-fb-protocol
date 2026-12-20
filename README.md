@@ -17,7 +17,7 @@ crypto protocol spec for the design; decision numbers (D1-D27) refer to it.
 | `message.go` | The feedback message check: 1 to 2047 printable ASCII bytes |
 | `envelope.go` | The envelope c = hdr ‖ c0 ‖ ct, the signed bytes, receipt d and staging digest e |
 | `aad.go` | The AAD layouts of x_i, k_eph and staged records |
-| `wire.go` | JSON request and response types |
+| `wire.go` | JSON request and response types; `SubmitRequestSize`, the submit body size for a ring of n members |
 | `errors.go` | API error codes |
 | `api/openapi.yaml` | HTTP API of round, enrollment and submission services: every status and error code |
 | `openapi_test.go` | Keeps the OpenAPI file in step with `errors.go` and `wire.go` |

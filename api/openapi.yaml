@@ -85,8 +85,10 @@ paths:
         "422":
           description: |
             round_too_short (closes_at - max(opens_at, now) < MIN_ROUND_SPAN),
-            invalid_key (pk_E is not an ML-KEM-1024 encapsulation key) or
-            ring_too_small (|R| < R_MIN or |R| < t, D6).
+            invalid_key (pk_E is not an ML-KEM-1024 encapsulation key),
+            ring_too_small (|R| < R_MIN or |R| < t, D6) or
+            ring_too_large (|R| > R_MAX, so a submission would not fit the
+            submit body limit).
           content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
   /api/rounds/v1/rounds/open:
     get:
@@ -195,6 +197,7 @@ components:
             - invalid_signature
             - duplicate
             - ring_too_small
+            - ring_too_large
             - round_overlap
             - round_too_short
             - invalid_key
