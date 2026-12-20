@@ -9,6 +9,9 @@ const (
 	CodeInvalidSig     = "invalid_signature"
 	CodeDuplicate      = "duplicate"
 	CodeRingTooSmall   = "ring_too_small"
+	CodeRoundOverlap   = "round_overlap"    // another round overlaps the interval (D24)
+	CodeRoundIsOpen    = "round_open"       // enrollment refused while a round is open (D5)
+	CodeEnrolled       = "already_enrolled" // POST /me for a sub that has a key
 	CodeNotFound       = "not_found"
 	CodeNotImplemented = "not_implemented"
 )

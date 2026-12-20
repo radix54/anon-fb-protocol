@@ -5,7 +5,7 @@
 Wire format, domain tags, sizes and API types shared by every anon-fb service and client.
 
 Part of the anonymous feedback system (anon-fb). See the architecture and
-crypto protocol spec for the design; decision numbers (D1-D20) refer to it.
+crypto protocol spec for the design; decision numbers (D1-D27) refer to it.
 
 
     ## Layout
@@ -14,6 +14,7 @@ crypto protocol spec for the design; decision numbers (D1-D20) refer to it.
     | --- | --- |
     | `constants.go` | Domain tags, suite id, every fixed size |
     | `header.go` | The 51-byte envelope header: version, suite, rid, H(pk_E) |
+    | `fingerprint.go` | H(pk_E), which also matches a key file to its round (D25) |
     | `wire.go` | JSON request and response types |
     | `errors.go` | API error codes |
     | `api/openapi.yaml` | HTTP API of round, enrollment and submission services |

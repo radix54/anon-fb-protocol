@@ -6,17 +6,16 @@ const Version uint8 = 1
 // SuiteV1 names ML-KEM-768 / HKDF-SHA3-256 / AES-256-GCM / LSAG-ed25519.
 const SuiteV1 uint16 = 0x0001
 
-// Domain-separation tags. Each ends in its own version.
+// Domain-separation tags. Each ends in its own version. The per-item KDF takes
+// no tag: k_msg || nonce = HKDF-SHA3-256(ikm = ss) (D26).
 const (
-	TagLink     = "apocm/link/v1"     // LSAG link scope prefix
-	TagSig      = "apocm/sig/v1"      // signed message prefix
-	TagFeedback = "apocm/feedback/v1" // HKDF info for the per-item key
-	TagPKE      = "apocm/pkE/v1"      // Evaluator key fingerprint
-	TagDigest   = "apocm/digest/v1"   // receipt d
-	TagStage    = "apocm/stage/v1"    // keyed staging digest
-	TagSKWrap   = "apocm/skwrap/v1"   // wrapping of x_i
-	TagKeph     = "apocm/keph/v1"     // wrapping of k_eph
-	TagKeyFile  = "apocm/keyfile/v1"  // Evaluator key file
+	TagLink   = "apocm/link/v1"   // LSAG link scope prefix
+	TagSig    = "apocm/sig/v1"    // signed message prefix
+	TagPKE    = "apocm/pkE/v1"    // Evaluator key fingerprint
+	TagDigest = "apocm/digest/v1" // receipt d
+	TagStage  = "apocm/stage/v1"  // keyed staging digest
+	TagSKWrap = "apocm/skwrap/v1" // wrapping of x_i
+	TagKeph   = "apocm/keph/v1"   // wrapping of k_eph
 )
 
 // Sizes in bytes.
@@ -31,4 +30,5 @@ const (
 	CiphertextSize    = PaddedSize + AEADTagSize
 	EnvelopeSize      = HeaderSize + KEMCiphertextSize + CiphertextSize
 	EvaluatorKeySize  = 1184 // ML-KEM-768 encapsulation key
+	KeyFileSize       = 64   // the Evaluator key file: the sk_E seed d || z (D7)
 )

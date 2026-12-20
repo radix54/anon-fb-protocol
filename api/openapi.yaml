@@ -1,38 +1,48 @@
 openapi: 3.1.0
 info:
   title: anon-fb API
-  version: 0.1.0
+  version: 0.2.0
 servers:
   - url: https://participant.localhost
   - url: https://evaluator.localhost
 paths:
+  /api/enroll/v1/me:
+    post:
+      summary: Enroll the caller, creating their LSAG keypair (participant role). Refused while a round is open (D5)
+      security: [{bearer: []}]
+      responses:
+        "201": {description: EnrollResponse}
+        "409": {description: "round_open or already_enrolled"}
   /api/enroll/v1/me/key:
     get:
-      summary: Get or create the caller's LSAG keypair (participant role)
+      summary: The caller's LSAG keypair, after every login (participant role, D27)
       security: [{bearer: []}]
       responses:
         "200": {description: KeyResponse}
+        "404": {description: not enrolled}
   /api/rounds/v1/rounds:
     get:
-      summary: List rounds the caller can see
+      summary: List the caller's rounds (evaluator role)
       security: [{bearer: []}]
       responses:
         "200": {description: list of RoundInfo}
     post:
-      summary: Open a round (evaluator role)
+      summary: Create a round from opens_at, closes_at and pk_E (evaluator role). round-service draws rid (D25)
       security: [{bearer: []}]
       responses:
         "201": {description: RoundInfo}
-  /api/rounds/v1/rounds/{rid}:
+        "409": {description: round_overlap (D24)}
+        "422": {description: ring_too_small (D6)}
+  /api/rounds/v1/rounds/open:
     get:
-      summary: Round info and ring (participant role)
+      summary: The single open round with its ring (participant role, D24, D27)
       security: [{bearer: []}]
-      parameters: [{name: rid, in: path, required: true, schema: {type: string, format: uuid}}]
       responses:
         "200": {description: RoundInfo}
+        "404": {description: no round is open}
   /api/rounds/v1/rounds/{rid}/result:
     get:
-      summary: Published batch (owning evaluator only)
+      summary: Published batch, or the discarded state (owning evaluator only)
       security: [{bearer: []}]
       parameters: [{name: rid, in: path, required: true, schema: {type: string, format: uuid}}]
       responses:
