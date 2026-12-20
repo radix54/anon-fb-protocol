@@ -31,4 +31,6 @@ const (
 	EnvelopeSize      = HeaderSize + KEMCiphertextSize + CiphertextSize
 	EvaluatorKeySize  = 1568 // ML-KEM-1024 encapsulation key
 	KeyFileSize       = 64   // the Evaluator key file: the sk_E seed d || z (D7)
+	RoundKeySize      = 32   // k_eph, an AES-256 key (D11)
+	RecordIDSize      = 16   // rec_id of a staged record, a random UUID
 )
