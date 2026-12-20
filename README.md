@@ -7,20 +7,25 @@ Wire format, domain tags, sizes and API types shared by every anon-fb service an
 Part of the anonymous feedback system (anon-fb). See the architecture and
 crypto protocol spec for the design; decision numbers (D1-D27) refer to it.
 
+## Layout
 
-    ## Layout
+| Path | Contents |
+| --- | --- |
+| `constants.go` | Domain tags, suite id, every fixed size |
+| `header.go` | The 51-byte envelope header: version, suite, rid, H(pk_E) |
+| `fingerprint.go` | H(pk_E), which also matches a key file to its round (D25) |
+| `message.go` | The feedback message check: 1 to 2047 printable ASCII bytes |
+| `envelope.go` | The envelope c = hdr ‖ c0 ‖ ct, the signed bytes, receipt d and staging digest e |
+| `aad.go` | The AAD layouts of x_i, k_eph and staged records |
+| `wire.go` | JSON request and response types |
+| `errors.go` | API error codes |
+| `api/openapi.yaml` | HTTP API of round, enrollment and submission services |
+| `testdata/golden-v1.json` | One item through every protocol step; its README says how it was checked |
 
-    | Path | Contents |
-    | --- | --- |
-    | `constants.go` | Domain tags, suite id, every fixed size |
-    | `header.go` | The 51-byte envelope header: version, suite, rid, H(pk_E) |
-    | `fingerprint.go` | H(pk_E), which also matches a key file to its round (D25) |
-    | `wire.go` | JSON request and response types |
-    | `errors.go` | API error codes |
-    | `api/openapi.yaml` | HTTP API of round, enrollment and submission services |
-
-    Any change to a tag or a size is a protocol version change: bump `Version`.
-
+Suite 1 is ML-KEM-1024, HKDF-SHA3-256, AES-256-GCM and LSAG over edwards25519.
+Any change to a tag or a size is a protocol version change: bump `Version`.
+The package itself uses only the standard library; its tests also use
+crypto-envelope and crypto-lrs.
 
 ## Development
 
