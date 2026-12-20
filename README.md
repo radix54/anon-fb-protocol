@@ -19,7 +19,8 @@ crypto protocol spec for the design; decision numbers (D1-D27) refer to it.
 | `aad.go` | The AAD layouts of x_i, k_eph and staged records |
 | `wire.go` | JSON request and response types |
 | `errors.go` | API error codes |
-| `api/openapi.yaml` | HTTP API of round, enrollment and submission services |
+| `api/openapi.yaml` | HTTP API of round, enrollment and submission services: every status and error code |
+| `openapi_test.go` | Keeps the OpenAPI file in step with `errors.go` and `wire.go` |
 | `testdata/golden-v1.json` | One item through every protocol step; its README says how it was checked |
 
 Suite 1 is ML-KEM-1024, HKDF-SHA3-256, AES-256-GCM and LSAG over edwards25519.

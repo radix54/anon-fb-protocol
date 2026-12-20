@@ -1,61 +1,289 @@
 openapi: 3.1.0
 info:
   title: anon-fb API
-  version: 0.2.0
+  version: 0.3.0
+  description: |
+    HTTP API of enrollment-service, round-service and submission-service.
+    tally-worker has no HTTP route.
+
+    Every JSON body is decoded strictly: unknown or duplicate members, member
+    names in another case, trailing data and invalid base64 are refused with
+    400 bad_request. Byte strings are standard base64 with padding.
+
+    Errors that carry a code use the APIError body. A missing or invalid token
+    gets 401 and a token without the required role gets 403, both with a plain
+    text body from the authentication middleware. A server fault gets 500 with
+    a plain text body.
 servers:
   - url: https://participant.localhost
   - url: https://evaluator.localhost
 paths:
   /api/enroll/v1/me:
     post:
-      summary: Enroll the caller, creating their LSAG keypair (participant role). Refused while a round is open (D5)
+      summary: Enroll the caller, creating their LSAG keypair (participant role)
+      description: Refused while a round is open (D5). The request has no body.
       security: [{bearer: []}]
       responses:
-        "201": {description: EnrollResponse}
-        "409": {description: "round_open or already_enrolled"}
+        "201":
+          description: Enrolled.
+          content: {application/json: {schema: {$ref: "#/components/schemas/EnrollResponse"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409":
+          description: round_open (a round is open) or already_enrolled.
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
   /api/enroll/v1/me/key:
     get:
       summary: The caller's LSAG keypair, after every login (participant role, D27)
       security: [{bearer: []}]
       responses:
-        "200": {description: KeyResponse}
-        "404": {description: not enrolled}
+        "200":
+          description: The keypair. Sent with Cache-Control no-store.
+          content: {application/json: {schema: {$ref: "#/components/schemas/KeyResponse"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404":
+          description: not_found, the caller never enrolled.
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
   /api/rounds/v1/rounds:
     get:
-      summary: List the caller's rounds (evaluator role)
+      summary: List the caller's rounds, newest opens_at first (evaluator role)
       security: [{bearer: []}]
       responses:
-        "200": {description: list of RoundInfo}
+        "200":
+          description: The caller's rounds.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/RoundInfo"}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
     post:
-      summary: Create a round from opens_at, closes_at and pk_E (evaluator role). round-service draws rid (D25)
+      summary: Create a round (evaluator role)
+      description: |
+        round-service draws rid (D25) and freezes the ring: every enrolled key
+        (D12). The round must last at least MIN_ROUND_SPAN from the later of
+        opens_at and the current time, and may not overlap another round (D24).
       security: [{bearer: []}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/CreateRoundRequest"}}}
       responses:
-        "201": {description: RoundInfo}
-        "409": {description: round_overlap (D24)}
-        "422": {description: ring_too_small (D6)}
+        "201":
+          description: Created.
+          content: {application/json: {schema: {$ref: "#/components/schemas/RoundInfo"}}}
+        "400":
+          description: bad_request, a malformed body.
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409":
+          description: round_overlap, another round overlaps the interval (D24).
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
+        "413":
+          description: invalid_size, the body is over the limit.
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
+        "422":
+          description: |
+            round_too_short (closes_at - max(opens_at, now) < MIN_ROUND_SPAN),
+            invalid_key (pk_E is not an ML-KEM-1024 encapsulation key) or
+            ring_too_small (|R| < R_MIN or |R| < t, D6).
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
   /api/rounds/v1/rounds/open:
     get:
       summary: The single open round with its ring (participant role, D24, D27)
       security: [{bearer: []}]
       responses:
-        "200": {description: RoundInfo}
-        "404": {description: no round is open}
+        "200":
+          description: The open round.
+          content: {application/json: {schema: {$ref: "#/components/schemas/RoundInfo"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404":
+          description: not_found, no round is open.
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
   /api/rounds/v1/rounds/{rid}/result:
     get:
-      summary: Published batch, or the discarded state (owning evaluator only)
+      summary: A round's result (only the Evaluator who created it, SR7)
+      description: |
+        Items are present only when the state is published. In every other
+        state, discarded included, the answer carries the state and no items
+        (FR5).
       security: [{bearer: []}]
-      parameters: [{name: rid, in: path, required: true, schema: {type: string, format: uuid}}]
+      parameters: [{$ref: "#/components/parameters/rid"}]
       responses:
-        "200": {description: RoundResult}
+        "200":
+          description: The round, the deployment's t and its items.
+          content: {application/json: {schema: {$ref: "#/components/schemas/RoundResult"}}}
+        "400":
+          description: bad_request, rid is not a UUID.
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403":
+          description: |
+            forbidden (APIError), the round belongs to another Evaluator; or a
+            plain text body when the token lacks the evaluator role.
+          content:
+            application/json: {schema: {$ref: "#/components/schemas/APIError"}}
+            text/plain: {schema: {type: string}}
+        "404":
+          description: not_found, no round has this rid.
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
   /api/submit/v1/rounds/{rid}/feedback:
     post:
-      summary: Submit (c, sigma). No credentials.
-      parameters: [{name: rid, in: path, required: true, schema: {type: string, format: uuid}}]
+      summary: Submit (c, sigma). No credentials, no cookie
+      description: |
+        The ring signature is the only proof of eligibility. Nothing about the
+        request is logged.
+      security: []
+      parameters: [{$ref: "#/components/parameters/rid"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/SubmitRequest"}}}
       responses:
-        "202": {description: SubmitResponse}
-        "409": {description: duplicate}
+        "202":
+          description: Staged. The receipt d appears in the published batch if the round is published.
+          content: {application/json: {schema: {$ref: "#/components/schemas/SubmitResponse"}}}
+        "400":
+          description: |
+            bad_request (malformed body or rid), invalid_size (c is not 3683
+            bytes or sigma does not fit the ring), invalid_header (rid, key
+            fingerprint or suite) or invalid_signature.
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
+        "409":
+          description: round_not_open (unknown rid, or not open now) or duplicate (SR8).
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
+        "413":
+          description: invalid_size, the body is over 64,000 bytes (the same limit as Caddy).
+          content: {application/json: {schema: {$ref: "#/components/schemas/APIError"}}}
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
+      bearerFormat: JWT, EdDSA over Ed25519 only (D21)
+  parameters:
+    rid:
+      name: rid
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  responses:
+    Unauthorized:
+      description: Missing, invalid or expired token.
+      content: {text/plain: {schema: {type: string}}}
+    Forbidden:
+      description: The token lacks the required realm role.
+      content: {text/plain: {schema: {type: string}}}
+  schemas:
+    Bytes32:
+      type: string
+      contentEncoding: base64
+      minLength: 44
+      maxLength: 44
+    APIError:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - bad_request
+            - round_not_open
+            - invalid_size
+            - invalid_header
+            - invalid_signature
+            - duplicate
+            - ring_too_small
+            - round_overlap
+            - round_too_short
+            - invalid_key
+            - round_open
+            - already_enrolled
+            - not_found
+            - forbidden
+        message: {type: string, description: Never holds secrets or identities.}
+    EnrollResponse:
+      type: object
+      additionalProperties: false
+      required: [pk]
+      properties:
+        pk: {$ref: "#/components/schemas/Bytes32", description: "pk_i, the LSAG public key"}
+    KeyResponse:
+      type: object
+      additionalProperties: false
+      required: [pk, sk]
+      properties:
+        pk: {$ref: "#/components/schemas/Bytes32", description: "pk_i"}
+        sk: {$ref: "#/components/schemas/Bytes32", description: "x_i, kept in memory only by the client"}
+    CreateRoundRequest:
+      type: object
+      additionalProperties: false
+      required: [opens_at, closes_at, pk_e]
+      properties:
+        opens_at: {type: string, format: date-time}
+        closes_at: {type: string, format: date-time}
+        pk_e:
+          type: string
+          contentEncoding: base64
+          description: The 1568-byte ML-KEM-1024 encapsulation key.
+          minLength: 2092
+          maxLength: 2092
+    RoundInfo:
+      type: object
+      additionalProperties: false
+      required: [rid, opens_at, closes_at, pk_e, pk_e_hash, ring, state]
+      properties:
+        rid: {type: string, format: uuid}
+        opens_at: {type: string, format: date-time}
+        closes_at: {type: string, format: date-time}
+        pk_e:
+          type: string
+          contentEncoding: base64
+          description: The 1568-byte encapsulation key; empty after retention_until.
+        pk_e_hash: {$ref: "#/components/schemas/Bytes32", description: "H(pk_E) = SHA3-256(apocm/pkE/v1 || pk_E)"}
+        ring:
+          type: array
+          description: The canonical ring, keys in increasing byte order; empty after retention_until.
+          items: {$ref: "#/components/schemas/Bytes32"}
+        state: {type: string, enum: [scheduled, open, closing, published, discarded]}
+    SubmitRequest:
+      type: object
+      additionalProperties: false
+      required: [c, sigma]
+      properties:
+        c:
+          type: string
+          contentEncoding: base64
+          description: The 3683-byte envelope hdr || c0 || ct.
+          minLength: 4912
+          maxLength: 4912
+        sigma:
+          type: string
+          contentEncoding: base64
+          description: The LSAG signature, 32 (n + 2) bytes for a ring of n members.
+    SubmitResponse:
+      type: object
+      additionalProperties: false
+      required: [receipt]
+      properties:
+        receipt: {$ref: "#/components/schemas/Bytes32", description: "d = SHA3-256(apocm/digest/v1 || c || sigma)"}
+    Item:
+      type: object
+      additionalProperties: false
+      required: [c, sigma, receipt]
+      properties:
+        c: {type: string, contentEncoding: base64}
+        sigma: {type: string, contentEncoding: base64}
+        receipt: {$ref: "#/components/schemas/Bytes32"}
+    RoundResult:
+      type: object
+      additionalProperties: false
+      required: [round, t, items]
+      properties:
+        round: {$ref: "#/components/schemas/RoundInfo"}
+        t: {type: integer, minimum: 1, description: The deployment's threshold (D23).}
+        items:
+          type: array
+          description: The published batch in its shuffled order; empty unless state is published.
+          items: {$ref: "#/components/schemas/Item"}
