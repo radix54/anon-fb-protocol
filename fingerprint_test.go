@@ -16,8 +16,8 @@ func TestPKEHash(t *testing.T) {
 		pkE  []byte
 		want string
 	}{
-		{"zeros", make([]byte, EvaluatorKeySize), "005559c8229ef4694dc401bbb3bf2fbdee957f7a0611a0d3c41204680bd945be"},
-		{"ramp", ramp, "9c0ade0da55d5abf728ad0668e9ef954c85d0e60e6c5d12c46d87ed9e305f44b"},
+		{"zeros", make([]byte, EvaluatorKeySize), "1227011b125a1b52ca23f1e5fb4582a0f3457570d95e07d29c52ec056c03c1ed"},
+		{"ramp", ramp, "e09b496708ad0e5d7ce6d1df24a9f72ad26b4e33b5bb24072a935b906c6de8c6"},
 	}
 	for _, tc := range tests {
 		got := PKEHash(tc.pkE)

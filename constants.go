@@ -3,7 +3,7 @@ package protocol
 // Version is the envelope format version, the first header byte.
 const Version uint8 = 1
 
-// SuiteV1 names ML-KEM-768 / HKDF-SHA3-256 / AES-256-GCM / LSAG-ed25519.
+// SuiteV1 names ML-KEM-1024 / HKDF-SHA3-256 / AES-256-GCM / LSAG-ed25519.
 const SuiteV1 uint16 = 0x0001
 
 // Domain-separation tags. Each ends in its own version. The per-item KDF takes
@@ -23,12 +23,12 @@ const (
 	RoundIDSize       = 16
 	HashSize          = 32 // SHA3-256
 	HeaderSize        = 1 + 2 + RoundIDSize + HashSize
-	KEMCiphertextSize = 1088 // ML-KEM-768 c0
+	KEMCiphertextSize = 1568 // ML-KEM-1024 c0
 	PaddedSize        = 2048
 	MaxMessageSize    = PaddedSize - 1
 	AEADTagSize       = 16
 	CiphertextSize    = PaddedSize + AEADTagSize
 	EnvelopeSize      = HeaderSize + KEMCiphertextSize + CiphertextSize
-	EvaluatorKeySize  = 1184 // ML-KEM-768 encapsulation key
+	EvaluatorKeySize  = 1568 // ML-KEM-1024 encapsulation key
 	KeyFileSize       = 64   // the Evaluator key file: the sk_E seed d || z (D7)
 )
